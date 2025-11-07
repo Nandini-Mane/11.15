@@ -1,15 +1,15 @@
-name: Build and Deploy
+name: Deployment pipeline
 
 on:
   push:
     branches:
-      - '**' # Run on push to any branch
+      - main
   pull_request:
-    branches:
-      - '**' # Run on PR to any branch
+    branches: [main]
+    types: [opened, synchronize]
 
 jobs:
-  build:
+  simple_deployment_pipeline:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -18,7 +18,30 @@ jobs:
       - name: Run Tests (Example Step)
         run: echo "Running tests..."
 
-      - name: Deploy to Production (Conditional Step)
-        # This is the crucial condition from the prompt!
+      - name: Deploy to Production
+        # Only deploy on push/merge to main
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         run: echo "🚀 Deploying code to production on main branch!"
+
+  tag_release:
+    # This job waits for the simple_deployment_pipeline job to complete successfully
+    needs: [simple_deployment_pipeline]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        # Fetch depth must be 0 for the tag action to work
+        with:
+          fetch-depth: 0
+
+      - name: Bump version and push tag
+        # Use a recent version of the action (1.64.0 is used here as requested)
+        uses: anothrNick/github-tag-action@1.64.0
+        # Only run this step on a push/merge to the main branch
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # 1. Solution for "patch bump" requirement:
+          DEFAULT_BUMP: patch
+          # 2. Recommended: Enable the DRY_RUN first to check the next tag without creating it.
+          # DRY_RUN: 'true'
