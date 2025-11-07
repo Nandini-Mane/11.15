@@ -1,0 +1,24 @@
+name: Build and Deploy
+
+on:
+  push:
+    branches:
+      - '**' # Run on push to any branch
+  pull_request:
+    branches:
+      - '**' # Run on PR to any branch
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Tests (Example Step)
+        run: echo "Running tests..."
+
+      - name: Deploy to Production (Conditional Step)
+        # This is the crucial condition from the prompt!
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: echo "🚀 Deploying code to production on main branch!"
